@@ -130,7 +130,7 @@ class Sfx {
     this.speak('Game over', { pitch: 0.5, rate: 0.7 });
   }
   roundVoice(n) {
-    this.speak(`Round ${n}. Fight!`, { pitch: 0.8, rate: 0.95 });
+    this.speak(`Round ${n}. Skate!`, { pitch: 0.8, rate: 0.95 });
   }
 }
 

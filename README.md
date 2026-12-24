@@ -30,7 +30,7 @@ npm start
 ## Gameplay
 
 - Auto-scrolling run; speed ramps with distance and round.
-- Every 1,200m you advance a **round** ("ROUND 2 — FIGHT!"): faster speed, tighter
+- Every 1,200m you advance a **round** ("ROUND 2 — SKATE!"): faster speed, tighter
   obstacle spacing, new threat mixes.
 - **Obstacles:** crates & barrels (jump), hanging branches (duck), tall barricades
   (impassable on the ground — ride the log → dock platform stairs over them).

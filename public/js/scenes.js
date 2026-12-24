@@ -696,7 +696,7 @@ class GameScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: '64px', color: '#ffffff',
       stroke: '#000', strokeThickness: 10, fontStyle: 'italic', padding: 30,
     }).setOrigin(0.5).setDepth(80).setAlpha(0).setScale(0.6);
-    const t2 = this.add.text(W / 2, H / 2 + 14, 'FIGHT!', {
+    const t2 = this.add.text(W / 2, H / 2 + 14, 'SKATE!', {
       fontFamily: FONT, fontSize: '88px', color: '#ff5533',
       stroke: '#000', strokeThickness: 12, fontStyle: 'italic', padding: 30,
     }).setOrigin(0.5).setDepth(80).setAlpha(0).setScale(3);
