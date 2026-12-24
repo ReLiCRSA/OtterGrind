@@ -11,9 +11,9 @@ const WORLD = {
   mPerPx: 1 / 8,          // meters per scrolled pixel
   roundLenM: 1200,        // meters per round
   baseSpeed: 300,         // px/s at round 1, 0m
-  speedPerM: 0.15,        // speed gained per meter
-  speedPerRound: 30,      // extra speed per round advanced
-  maxSpeed: 800,
+  speedPerM: 0.12,        // speed gained per meter (softened for progress)
+  speedPerRound: 25,      // extra speed per round advanced
+  maxSpeed: 760,          // cap, reached later now that gains are gentler
 };
 
 class World {
