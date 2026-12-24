@@ -221,12 +221,20 @@ class World {
   }
 
   spawnPowerup(round) {
-    const types = ['shield', 'magnet', 'clock', 'x2'];
-    // the blaster enters rotation from round 2 and gets a double weight —
-    // it's the crowd-clearer players reach for; the rocket stays rarer
-    if (round >= 2) { types.push('gun'); types.push('gun'); }
-    if (round >= 3) types.push('rocket');
-    const type = Phaser.Utils.Array.GetRandom(types);
+    // weighted drop pool — weight = relative chance. The four utility
+    // powerups each carry 1; the blaster (round 2+) and rocket launcher
+    // (round 3+) carry extra weight so combat drops show up more often.
+    // Odds: round 2 gun ~38% · round 3 gun ~31%, rocket ~19%.
+    const pool = [['shield', 1], ['magnet', 1], ['clock', 1], ['x2', 1]];
+    if (round >= 2) pool.push(['gun', 2.5]);
+    if (round >= 3) pool.push(['rocket', 1.5]);
+    const total = pool.reduce((sum, [, w]) => sum + w, 0);
+    let roll = Math.random() * total;
+    let type = pool[0][0];
+    for (const [t, w] of pool) {
+      roll -= w;
+      if (roll < 0) { type = t; break; }
+    }
     const g = PLAYER.groundY;
     const x = this.scene.scale.width + 80;
     if (this.crowded(x, 190)) { this.nextPowerM += 45; return; }
