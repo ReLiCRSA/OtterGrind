@@ -1021,13 +1021,16 @@ class ScoreScene extends Phaser.Scene {
         this.submit();
       }
     });
+
+    // safety net: a pointer released anywhere ends any hold-repeat
+    this.input.on('pointerup', () => this.clearHold());
   }
 
   buildEntryUI() {
     const { width: W } = this.scale;
     this.entryUI = this.add.container(0, 0).setDepth(20);
 
-    const title = this.add.text(W / 2, 195, 'ENTER YOUR INITIALS', {
+    const title = this.add.text(W / 2, 166, 'ENTER YOUR INITIALS', {
       fontFamily: FONT, fontSize: '28px', color: '#ffffff',
       stroke: '#000', strokeThickness: 6,
     }).setOrigin(0.5);
@@ -1036,27 +1039,97 @@ class ScoreScene extends Phaser.Scene {
     this.slotTexts = [];
     for (let i = 0; i < 3; i++) {
       const x = W / 2 + (i - 1) * 150;
-      const t = this.add.text(x, 280, '_', {
-        fontFamily: FONT, fontSize: '84px', color: '#ffd23f',
+      const t = this.add.text(x, 280, '?', {
+        fontFamily: FONT, fontSize: '84px', color: '#8f86a8',
         stroke: '#000', strokeThickness: 10,
       }).setOrigin(0.5);
       this.slotTexts.push(t);
       this.entryUI.add(t);
+      // tapping a letter makes it the active slot (the pulse follows)
+      t.setInteractive({ useHandCursor: true });
+      t.on('pointerdown', () => { sfx.ensure(); this.pickSlot(i); });
+      // spinners above and below the slot cycle its letter — the touch
+      // input path for phones, where there is no keyboard
+      this.entryUI.add(this.mkSpinner(x, 212, true, i));
+      this.entryUI.add(this.mkSpinner(x, 348, false, i));
     }
 
-    this.hint = this.add.text(W / 2, 380, 'TYPE LETTERS  ·  BACKSPACE EDITS  ·  ENTER SUBMITS', {
+    this.hint = this.add.text(W / 2, 384, 'TAP THE ARROWS TO PICK LETTERS  ·  ENTER SUBMITS', {
       fontFamily: FONT, fontSize: '18px', color: '#9a92b0',
       stroke: '#000', strokeThickness: 4,
     }).setOrigin(0.5);
     this.entryUI.add(this.hint);
 
+    // submitting needs a tap target too — Enter is keyboard-only
+    this.btnSubmit = makeButton(this, W / 2, 442, 'SUBMIT', () => this.submit());
+    this.entryUI.add(this.btnSubmit);
+
+    this.refreshSlots();
+  }
+
+  /** up/down letter stepper for one slot: tap cycles one letter,
+   *  holding it keeps cycling. Drawn as graphics — the Anton webfont
+   *  has no arrow glyphs. */
+  mkSpinner(x, y, up, slotIdx) {
+    const c = this.add.container(x, y);
+    const g = this.add.graphics();
+    g.fillStyle(0xffd23f, 1);
+    g.lineStyle(4, 0x000000, 1);
+    if (up) {
+      g.fillTriangle(-20, 12, 20, 12, 0, -16);
+      g.strokeTriangle(-20, 12, 20, 12, 0, -16);
+    } else {
+      g.fillTriangle(-20, -12, 20, -12, 0, 16);
+      g.strokeTriangle(-20, -12, 20, -12, 0, 16);
+    }
+    c.add(g);
+    c.setSize(60, 44);
+    c.setInteractive({ useHandCursor: true });
+    c.on('pointerdown', () => {
+      sfx.ensure();
+      this.cycleLetter(slotIdx, up ? 1 : -1);
+      this.clearHold();
+      this.holdTimer = this.time.delayedCall(340, () => {
+        this.holdTimer = this.time.addEvent({
+          delay: 110, loop: true, callback: () => this.cycleLetter(slotIdx, up ? 1 : -1),
+        });
+      });
+    });
+    c.on('pointerup', () => this.clearHold());
+    c.on('pointerout', () => this.clearHold());
+    return c;
+  }
+
+  clearHold() {
+    if (this.holdTimer) { this.holdTimer.remove(false); this.holdTimer = null; }
+  }
+
+  /** wrap a slot's letter one step forward (+1) or back (-1) */
+  cycleLetter(i, dir) {
+    if (this.submitted) return;
+    const cur = this.chars[i];
+    this.chars[i] = cur
+      ? String.fromCharCode(65 + ((cur.charCodeAt(0) - 65 + dir + 26) % 26))
+      : (dir > 0 ? 'A' : 'Z');
+    this.slot = i;
+    sfx.uiSelect();
+    this.refreshSlots();
+  }
+
+  pickSlot(i) {
+    if (this.submitted) return;
+    this.slot = i;
+    sfx.uiSelect();
     this.refreshSlots();
   }
 
   refreshSlots() {
     if (this.pulse) { this.pulse.stop(); this.pulse = null; }
     for (let i = 0; i < 3; i++) {
-      this.slotTexts[i].setText(this.chars[i] || '_');
+      // gray '?' marks an empty slot, gold shows a picked letter —
+      // the old '_' placeholder was a hairline in Anton and read as blank
+      this.slotTexts[i].setText(this.chars[i] || '?');
+      this.slotTexts[i].setColor(this.chars[i] ? '#ffd23f' : '#8f86a8');
       this.slotTexts[i].setScale(1);
     }
     // active slot pulses gently — the only selection cue

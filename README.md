@@ -22,6 +22,7 @@ npm start
 | Jump (hold = higher) | ↑ / W / Space | tap upper half |
 | Duck / fast-fall | ↓ / S | hold lower half |
 | Fire weapon (blaster / rocket launcher) | F / X | FIRE button |
+| Pick hi-score initials | type letters | tap ▲▼ spinners above/below each slot |
 | Pause | P | — |
 | Mute | M | — |
 | Confirm / submit | Enter | buttons |
