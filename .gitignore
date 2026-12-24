@@ -1,0 +1,6 @@
+node_modules/
+*.log
+.DS_Store
+
+# live leaderboard data — the server recreates it on first submission
+data/scores.json

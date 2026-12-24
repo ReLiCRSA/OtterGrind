@@ -1,0 +1,15 @@
+{
+  "name": "otter-grind",
+  "version": "1.0.0",
+  "description": "Street Fighter III-style otter skateboard arcade scroller with a global top-3 leaderboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

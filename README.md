@@ -1,0 +1,104 @@
+# OTTER GRIND
+
+A Street Fighter III–style arcade scroller: an otter on a skateboard jumps over and
+ducks under obstacles, rides floating platforms over impassable barricades, grabs
+power-ups, and races a global top-3 hi-score table.
+
+Built with **Phaser 3** (loaded from CDN, no build step) + a tiny **Express** server
+for the global leaderboard.
+
+## Run it
+
+```sh
+npm install
+npm start
+# open http://localhost:3000
+```
+
+## Controls
+
+| Action | Keyboard | Touch |
+|---|---|---|
+| Jump (hold = higher) | ↑ / W / Space | tap upper half |
+| Duck / fast-fall | ↓ / S | hold lower half |
+| Fire weapon (blaster / rocket launcher) | F / X | FIRE button |
+| Pause | P | — |
+| Mute | M | — |
+| Confirm / submit | Enter | buttons |
+
+## Gameplay
+
+- Auto-scrolling run; speed ramps with distance and round.
+- Every 1,200m you advance a **round** ("ROUND 2 — FIGHT!"): faster speed, tighter
+  obstacle spacing, new threat mixes.
+- **Obstacles:** crates & barrels (jump), hanging branches (duck), tall barricades
+  (impassable on the ground — ride the log → dock platform stairs over them).
+- **Power-ups:** Shield (absorbs one hit), Fish Magnet (8s), Slow-Mo (6s), Score x2 (12s).
+- **Blaster (round 2+):** a gun pickup gives the otter a chrome blaster with
+  **3 shots** — fire with F/X (or the on-screen FIRE button) to blast **crates
+  and oil drums** apart (+50 points each); concrete barricades stop the shot
+  with a spark. The otter visibly swaps to gun-wielding poses while ammo lasts.
+- **Rocket launcher (round 3+):** **3 rockets** per pickup — the only weapon
+  that cracks the **concrete barricades** (+100). One weapon at a time:
+  picking up a rocket launcher swaps out the blaster.
+- **Blast danger:** barrel blasts and rocket blasts **hurt the otter if he's
+  too close** (shield absorbs one) — blast from range or jump clear. Light
+  crate blasts are safe at any distance.
+- **Scoring:** distance × round bonus + fish pickups.
+- On crash: slow-mo tumble, synthesized crash SFX, spoken **"GAME OVER"**, then
+  3-letter initials entry into the global top-3 board.
+
+## Global leaderboard
+
+- `GET /api/scores` → top 3 `{ initials, score, distance, date }`
+- `POST /api/scores` → submits a score (validated: 3 letters, sane score caps,
+  per-IP throttle). Server keeps only the top 3 in `data/scores.json`.
+- If the server is unreachable the game falls back to a local board.
+
+## Art assets
+
+The game ships with a full **procedural sprite engine** (`public/js/sprites.js`) —
+every sprite is drawn on canvas with thick outlines and gradients, so it plays
+anywhere with zero assets.
+
+It also supports **AI-generated sprites**: drop files into
+`public/assets/sprites/` using these exact names (`.webp` or `.png`) and the
+game will prefer them over the procedural drawings (green-screen backgrounds
+`#00FF00` are keyed out automatically):
+
+```
+otter-ride  otter-jump  otter-duck  otter-hit
+otter-gun-ride  otter-gun-jump  otter-gun-duck        (blaster poses, round 2+ pickup)
+otter-rocket-ride  otter-rocket-jump  otter-rocket-duck  (rocket poses, round 3+ pickup)
+obstacle-crate  obstacle-barrel  obstacle-branch  obstacle-barricade
+platform-log  platform-dock
+powerup-shield  powerup-magnet  powerup-clock  powerup-x2  powerup-gun  powerup-rocket
+pickup-fish  bg-skyline  bg-trees  ground  title-art
+```
+
+## Deploy publicly
+
+It's a single Node server — deploy to any free Node host:
+
+- **Render / Railway / Fly.io:** create a new app from this folder, start command
+  `npm start`, it listens on `$PORT` automatically. The leaderboard file is
+  intentionally **not** committed (it holds live scores) — the server creates
+  it on the first submission, so attach a small persistent disk if you want
+  scores to survive deploys/restarts.
+- No database required; the board is one JSON file.
+
+## Project layout
+
+```
+server.js            Express: static game + leaderboard API
+data/scores.json     global top-3 scores
+public/
+  index.html         loads Phaser 3 from CDN
+  styles.css
+  js/audio.js        Web Audio synth SFX + speech-synthesis announcer
+  js/sprites.js      procedural sprite engine (fallback art)
+  js/otter.js        player physics: jump/duck/coyote/buffer
+  js/world.js        obstacle/platform/power-up spawner + round tiers
+  js/scenes.js       Boot / Title / Game / Score scenes + config
+  assets/sprites/    optional AI-generated PNGs (auto-detected)
+```
