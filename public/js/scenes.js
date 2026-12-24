@@ -186,6 +186,10 @@ function makeRocket(scene, key) {
 }
 
 /* ---------- leaderboard client ---------- */
+// initials from the last submission this page session — prefilled into the
+// next run so they need not be re-entered until the page is refreshed
+let savedInitials = null;
+
 const LocalBoard = {
   KEY: 'otter-grind-scores',
   get() {
@@ -982,7 +986,8 @@ class ScoreScene extends Phaser.Scene {
 
   init(data) {
     this.result = data || { score: 0, distance: 0, round: 1 };
-    this.chars = ['', '', ''];
+    // prefill the last submitted initials — no re-entry until refresh
+    this.chars = savedInitials ? savedInitials.split('') : ['', '', ''];
     this.slot = 0;
     this.submitted = false;
   }
@@ -1074,9 +1079,11 @@ class ScoreScene extends Phaser.Scene {
     }).setOrigin(0.5);
     this.entryUI.add(this.hint);
 
-    // submitting needs a tap target too — Enter is keyboard-only
-    this.btnSubmit = makeButton(this, W / 2, 442, 'SUBMIT', () => this.submit());
-    this.entryUI.add(this.btnSubmit);
+    // submitting needs a tap target too — Enter is keyboard-only;
+    // SKIP records the run as '---' for players who skip the ceremony
+    this.btnSubmit = makeButton(this, W / 2 - 105, 442, 'SUBMIT', () => this.submit());
+    this.btnSkip = makeButton(this, W / 2 + 105, 442, 'SKIP', () => this.submit('---'));
+    this.entryUI.add([this.btnSubmit, this.btnSkip]);
 
     this.refreshSlots();
   }
@@ -1122,7 +1129,10 @@ class ScoreScene extends Phaser.Scene {
   cycleLetter(i, dir) {
     if (this.submitted) return;
     const cur = this.chars[i];
-    this.chars[i] = cur
+    // only a real A–Z cycles; empty slots and the '---' skip placeholder
+    // start fresh at A (up) / Z (down) instead of wrapping from '-'
+    const isLetter = cur && cur >= 'A' && cur <= 'Z';
+    this.chars[i] = isLetter
       ? String.fromCharCode(65 + ((cur.charCodeAt(0) - 65 + dir + 26) % 26))
       : (dir > 0 ? 'A' : 'Z');
     this.slot = i;
@@ -1155,15 +1165,16 @@ class ScoreScene extends Phaser.Scene {
     }
   }
 
-  submit() {
+  submit(override) {
     if (this.submitted) return;
-    const initials = this.chars.join('');
-    if (initials.length < 3 || this.chars.some((c) => !c)) {
+    const initials = override || this.chars.join('');
+    if (!override && (initials.length < 3 || this.chars.some((c) => !c))) {
       this.hint.setColor('#ff5533');
       this.hint.setText('ENTER ALL 3 LETTERS!');
       return;
     }
     this.submitted = true;
+    savedInitials = initials; // remembered for subsequent runs
     const entry = {
       initials,
       score: this.result.score,

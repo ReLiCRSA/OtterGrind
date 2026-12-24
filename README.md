@@ -47,13 +47,16 @@ npm start
   crate blasts are safe at any distance.
 - **Scoring:** distance × round bonus + fish pickups.
 - On crash: slow-mo tumble, synthesized crash SFX, spoken **"GAME OVER"**, then
-  3-letter initials entry into the global top-3 board.
+  3-letter initials entry into the global top-3 board. Your initials are
+  **remembered across runs** (until the page is refreshed), and **SKIP**
+  records the run as `---` if you'd rather not enter any.
 
 ## Global leaderboard
 
 - `GET /api/scores` → top 3 `{ initials, score, distance, date }`
-- `POST /api/scores` → submits a score (validated: 3 letters, sane score caps,
-  per-IP throttle). Server keeps only the top 3 in `data/scores.json`.
+- `POST /api/scores` → submits a score (validated: 3 letters or `---` for a
+  skipped entry, sane score caps, per-IP throttle). Server keeps only the
+  top 3 in `data/scores.json`.
 - If the server is unreachable the game falls back to a local board.
 
 ## Art assets

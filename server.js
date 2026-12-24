@@ -23,7 +23,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 function validEntry(e) {
   return (
     e &&
-    typeof e.initials === 'string' && /^[A-Z]{3}$/.test(e.initials) &&
+    typeof e.initials === 'string' &&
+    // '---' is the official skip name; everything else must be 3 letters
+    (e.initials === '---' || /^[A-Z]{3}$/.test(e.initials)) &&
     Number.isFinite(e.score) && e.score >= 0 && e.score <= MAX_SCORE &&
     Number.isFinite(e.distance) && e.distance >= 0 && e.distance <= MAX_DISTANCE
   );
@@ -66,7 +68,9 @@ app.post('/api/scores', (req, res) => {
   if (throttled(ip)) return res.status(429).json({ error: 'Too many submissions. Slow down.' });
 
   const { initials, score, distance } = req.body || {};
-  if (typeof initials !== 'string' || !/^[A-Za-z]{3}$/.test(initials.trim())) {
+  const ini = typeof initials === 'string' ? initials.trim() : '';
+  // '---' is the official skip name; everything else must be 3 letters
+  if (ini !== '---' && !/^[A-Za-z]{3}$/.test(ini)) {
     return res.status(400).json({ error: 'Initials must be exactly 3 letters.' });
   }
   const s = Number(score);
@@ -76,7 +80,7 @@ app.post('/api/scores', (req, res) => {
   }
 
   const entry = {
-    initials: initials.trim().toUpperCase(),
+    initials: ini.toUpperCase(),
     score: Math.round(s),
     distance: Math.round(d),
     date: new Date().toISOString().slice(0, 10),
