@@ -377,20 +377,34 @@ class TitleScene extends Phaser.Scene {
     }).setOrigin(0.5, 0).setDepth(20);
     this.loadBoard();
 
-    // controls + press start
-    this.add.text(W / 2, H - 66, '↑ / SPACE — JUMP      ↓ — DUCK      F — FIRE      P — PAUSE      M — MUTE', {
-      fontFamily: FONT, fontSize: '18px', color: '#e8e2f4',
-      stroke: '#000', strokeThickness: 4,
-    }).setOrigin(0.5).setDepth(20);
-    const press = this.add.text(W / 2, H - 30, 'PRESS ENTER OR TAP TO RIDE', {
+    // controls + press start — touch devices get the tap scheme up front
+    // instead of the keyboard row (phones have no keys)
+    const touch = (navigator.maxTouchPoints || 0) > 0 ||
+      'ontouchstart' in window ||
+      window.matchMedia('(pointer: coarse)').matches;
+    if (touch) {
+      this.add.text(W / 2, 463, 'TAP TOP HALF — JUMP (HOLD = HIGHER)  ·  HOLD BOTTOM — DUCK', {
+        fontFamily: FONT, fontSize: '17px', color: '#e8e2f4',
+        stroke: '#000', strokeThickness: 4,
+      }).setOrigin(0.5).setDepth(20);
+      this.add.text(W / 2, 487, 'TAP FIRE — SHOOT  ·  TAP THE ARROWS TO PICK INITIALS', {
+        fontFamily: FONT, fontSize: '17px', color: '#e8e2f4',
+        stroke: '#000', strokeThickness: 4,
+      }).setOrigin(0.5).setDepth(20);
+    } else {
+      this.add.text(W / 2, H - 66, '↑ / SPACE — JUMP      ↓ — DUCK      F — FIRE      P — PAUSE      M — MUTE', {
+        fontFamily: FONT, fontSize: '18px', color: '#e8e2f4',
+        stroke: '#000', strokeThickness: 4,
+      }).setOrigin(0.5).setDepth(20);
+      this.add.text(12, H - 12, 'touch: tap upper half = jump · hold lower half = duck', {
+        fontFamily: FONT, fontSize: '13px', color: '#9a92b0',
+      }).setOrigin(0, 1).setDepth(20).setAlpha(0.8);
+    }
+    const press = this.add.text(W / 2, H - 30, touch ? 'TAP TO RIDE' : 'PRESS ENTER OR TAP TO RIDE', {
       fontFamily: FONT, fontSize: '26px', color: '#7cfc9b',
       stroke: '#000', strokeThickness: 6,
     }).setOrigin(0.5).setDepth(20);
     this.tweens.add({ targets: press, alpha: 0.15, duration: 550, yoyo: true, repeat: -1 });
-
-    this.add.text(12, H - 12, 'touch: tap upper half = jump · hold lower half = duck', {
-      fontFamily: FONT, fontSize: '13px', color: '#9a92b0',
-    }).setOrigin(0, 1).setDepth(20).setAlpha(0.8);
 
     const start = () => {
       if (this.started) return;
