@@ -1,0 +1,22 @@
+services:
+  otter-grind:
+    build: .
+    container_name: otter-grind
+    restart: unless-stopped
+    ports:
+      - "3003:3003"
+    environment:
+      PORT: 3003
+    volumes:
+      # leaderboard survives restarts/redeploys; scores.json appears here
+      # after the first submission
+      - scores:/app/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3003/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  scores:

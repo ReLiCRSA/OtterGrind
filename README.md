@@ -81,6 +81,18 @@ pickup-fish  bg-skyline  bg-trees  ground  title-art
 
 It's a single Node server — deploy to any free Node host:
 
+- **Docker Compose (recommended for a VPS):** with Docker + the Compose plugin
+  installed on the server, from this folder:
+
+  ```sh
+  docker compose up -d --build
+  ```
+
+  That builds the image, runs it on **port 3003**, and keeps the leaderboard in
+  a named volume (`scores`) so scores survive restarts and redeploys. Check it
+  with `docker compose ps` (health status) and `curl localhost:3003/api/health`.
+  Open the firewall for 3003, then play at `http://<server-ip>:3003`.
+
 - **Render / Railway / Fly.io:** create a new app from this folder, start command
   `npm start`, it listens on `$PORT` automatically. The leaderboard file is
   intentionally **not** committed (it holds live scores) — the server creates
