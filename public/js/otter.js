@@ -10,6 +10,7 @@ const PLAYER = {
   jumpV: 950,
   jumpCut: 380,      // early release cuts rise to this speed
   fastFall: 780,     // ducking in mid-air slams down
+  airJumps: 1,       // extra mid-air boosts allowed per landing (double jump)
   coyoteMs: 90,
   bufferMs: 140,
 };
@@ -24,6 +25,7 @@ class Player {
     this.lastGrounded = 0;
     this.wasGrounded = true;
     this.bufferUntil = 0;
+    this.airJumps = 0;
     this.invulnUntil = 0;
     this.fitBody();
   }
@@ -88,20 +90,31 @@ class Player {
     const b = this.sprite.body;
     const now = this.scene.time.now;
     const grounded = this.grounded();
-    if (grounded) this.lastGrounded = now;
+    if (grounded) { this.lastGrounded = now; this.airJumps = 0; }
     const landed = !this.wasGrounded && grounded && this.state !== 'hit';
     this.wasGrounded = grounded;
 
-    // jump: buffered press + coyote time
+    // jump: a fresh press in mid-air spends the one air jump (double jump);
+    // grounded presses are buffered instead, so a press made just before
+    // landing never eats the air jump
     if (input.jumpPressed) {
-      this.bufferUntil = now + PLAYER.bufferMs;
       input.jumpPressed = false;
+      const inCoyote = now - this.lastGrounded < PLAYER.coyoteMs;
+      if (!grounded && !inCoyote && this.airJumps < PLAYER.airJumps) {
+        b.setVelocityY(-PLAYER.jumpV * Math.sqrt(slowmo));
+        this.airJumps++;
+        this.setState('jump');
+        sfx.jump();
+        this.scene.dustBurst(this.sprite.x, this.sprite.y, 8);
+      } else {
+        this.bufferUntil = now + PLAYER.bufferMs;
+      }
     }
     if (this.bufferUntil > now && (grounded || now - this.lastGrounded < PLAYER.coyoteMs)) {
       b.setVelocityY(-PLAYER.jumpV * Math.sqrt(slowmo));
       this.bufferUntil = 0;
       // coyote time is for walking off a ledge, NOT for re-boosting off a
-      // jump: once airborne the only way back up is to land again
+      // jump: once airborne the only way back up is the air jump or landing
       this.lastGrounded = -Infinity;
       this.setState('jump');
       sfx.jump();

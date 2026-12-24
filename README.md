@@ -19,7 +19,7 @@ npm start
 
 | Action | Keyboard | Touch |
 |---|---|---|
-| Jump (hold = higher) | ↑ / W / Space | tap upper half |
+| Jump / double jump (hold = higher) | ↑ / W / Space | tap upper half |
 | Duck / fast-fall | ↓ / S | hold lower half |
 | Fire weapon (blaster / rocket launcher) | F / X | FIRE button (bottom-left) |
 | Pick hi-score initials | type letters | tap ▲▼ spinners above/below each slot |
