@@ -671,7 +671,8 @@ class GameScene extends Phaser.Scene {
     this.keyDown = false;
     const kb = this.input.keyboard;
 
-    const pressJump = () => {
+    const pressJump = (e) => {
+      if (e && e.repeat) return; // ignore OS key auto-repeat while held
       sfx.ensure();
       this.inputState.jumpPressed = true;
       this.inputState.jumpHeld = true;

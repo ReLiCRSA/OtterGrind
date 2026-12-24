@@ -100,6 +100,9 @@ class Player {
     if (this.bufferUntil > now && (grounded || now - this.lastGrounded < PLAYER.coyoteMs)) {
       b.setVelocityY(-PLAYER.jumpV * Math.sqrt(slowmo));
       this.bufferUntil = 0;
+      // coyote time is for walking off a ledge, NOT for re-boosting off a
+      // jump: once airborne the only way back up is to land again
+      this.lastGrounded = -Infinity;
       this.setState('jump');
       sfx.jump();
       this.scene.dustBurst(this.sprite.x, this.sprite.y, 10);
