@@ -61,11 +61,12 @@ class Player {
     const targetH = PLAYER.heights[this.state] || PLAYER.heights.run;
     const s = targetH / tex.height;
     this.sprite.setScale(s);
-    // hitbox: narrower than the sprite so near-misses feel fair, plus a 5%
-    // grace on every edge — grazing the art should not kill
-    const bw = tex.width * 0.46, bh = tex.height * 0.74;
-    this.sprite.body.setSize(bw * 0.9, bh * 0.9);
-    this.sprite.body.setOffset(tex.width * 0.27 + bw * 0.05, tex.height * 0.26 + bh * 0.05);
+    // hitbox hugs the otter's torso with grace on every edge — grazing the
+    // art should not kill. The back edge is pulled well forward of the
+    // sprite's centre: the skateboard tail behind the rider is thin air and
+    // must never catch a hanging branch or clip a crate.
+    this.sprite.body.setSize(tex.width * 0.367, tex.height * 0.666);
+    this.sprite.body.setOffset(tex.width * 0.34, tex.height * 0.297);
   }
 
   grounded() {

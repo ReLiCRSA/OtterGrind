@@ -62,11 +62,12 @@ class World {
     s.setScale((PLAYER.groundY - 95) / t.height);
     s.body.setAllowGravity(false);
     s.setImmovable(true);
-    // grace on the sides only — the bottom tip is the duck test and must
-    // stay lethal right at the visible tip
-    const bw = t.width * 0.8;
-    s.body.setSize(bw * 0.9, t.height);
-    s.body.setOffset(t.width * 0.1 + bw * 0.05, 0);
+    // only the visible tip cluster is lethal (measured from the art, with a
+    // little inward grace) — the old full-width box killed on sparse leaves
+    // the eye reads as safe. The bottom tip stays lethal right at the
+    // visible tip: that is the duck test.
+    s.body.setSize(t.width * 0.46, t.height);
+    s.body.setOffset(t.width * 0.23, 0);
     s.setDepth(12);
     return s;
   }
