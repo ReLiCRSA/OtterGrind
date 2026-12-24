@@ -39,6 +39,11 @@ class Player {
    *  blaster, then plain; the hit tumble always uses the plain sprite */
   applyTexture() {
     const st = this.scene.state;
+    // victory celebration outranks every pose: board aloft, arms up
+    if (st && st.victory) {
+      this.sprite.setTexture('otterVictory');
+      return;
+    }
     let map;
     if (st && st.rocketAmmo > 0) {
       map = { run: 'otterRocketRide', jump: 'otterRocketJump', duck: 'otterRocketDuck', hit: 'otterHit' };
@@ -58,7 +63,9 @@ class Player {
 
   fitBody() {
     const tex = this.scene.textures.get(this.sprite.texture.key).getSourceImage();
-    const targetH = PLAYER.heights[this.state] || PLAYER.heights.run;
+    const st = this.scene.state;
+    // the victory sprite carries the board overhead — scale it a bit taller
+    const targetH = st && st.victory ? 185 : (PLAYER.heights[this.state] || PLAYER.heights.run);
     const s = targetH / tex.height;
     this.sprite.setScale(s);
     // hitbox hugs the otter's torso with grace on every edge — grazing the

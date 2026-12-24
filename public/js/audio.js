@@ -114,6 +114,26 @@ class Sfx {
     this.tone({ freq: 1500, to: 700, dur: 0.07, type: 'triangle', vol: 0.08 });
     this.noise({ dur: 0.05, vol: 0.06, freq: 3000, type: 'highpass' });
   }
+  bossIntro() {
+    // descending warning klaxon as the boss slides in
+    this.tone({ freq: 620, to: 180, dur: 0.5, type: 'sawtooth', vol: 0.14 });
+    this.tone({ freq: 310, to: 90, dur: 0.6, type: 'square', vol: 0.1, delay: 0.12 });
+  }
+  bossShot() {
+    // heavier than the player's blaster — the boss's own cannon
+    this.tone({ freq: 520, to: 140, dur: 0.16, type: 'square', vol: 0.1 });
+    this.noise({ dur: 0.08, vol: 0.05, freq: 1800, type: 'highpass' });
+  }
+  bossHit() {
+    // solid thud when a bolt lands on the boss
+    this.tone({ freq: 300, to: 70, dur: 0.1, type: 'square', vol: 0.12 });
+    this.noise({ dur: 0.08, vol: 0.08, freq: 1200 });
+  }
+  firework() {
+    // soft crackle-pop for the victory sky
+    this.noise({ dur: 0.3, vol: 0.1, freq: 900 });
+    this.tone({ freq: 240, to: 60, dur: 0.25, type: 'triangle', vol: 0.07 });
+  }
 
   /* --- announcer voice --- */
   speak(text, { pitch = 0.7, rate = 0.85 } = {}) {
@@ -131,6 +151,16 @@ class Sfx {
   }
   roundVoice(n) {
     this.speak(`Round ${n}. Skate!`, { pitch: 0.8, rate: 0.95 });
+  }
+  bossVoice(name) {
+    const spoken = name.charAt(0) + name.slice(1).toLowerCase();
+    this.speak(`${spoken}!`, { pitch: 0.55, rate: 0.8 });
+  }
+  bossDownVoice() {
+    this.speak('Skate!', { pitch: 0.8, rate: 0.95 });
+  }
+  victoryVoice() {
+    this.speak('Victory!', { pitch: 0.95, rate: 0.85 });
   }
 }
 

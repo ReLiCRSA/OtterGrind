@@ -17,6 +17,7 @@ const ASSETS = {
   otterRocketRide: 'otter-rocket-ride.webp',
   otterRocketJump: 'otter-rocket-jump.webp',
   otterRocketDuck: 'otter-rocket-duck.webp',
+  otterVictory: 'otter-victory.webp',
   crate: 'obstacle-crate.webp',
   barrel: 'obstacle-barrel.webp',
   branch: 'obstacle-branch.webp',
@@ -30,6 +31,10 @@ const ASSETS = {
   puGun: 'powerup-gun.webp',
   puRocket: 'powerup-rocket.webp',
   fish: 'pickup-fish.webp',
+  bossEagle: 'boss-eagle.webp',
+  bossShark: 'boss-shark.webp',
+  bossWolf: 'boss-wolf.webp',
+  bossOrca: 'boss-orca.webp',
   skyline: 'bg-skyline.webp',
   trees: 'bg-trees.webp',
   ground: 'ground.webp',
@@ -313,6 +318,8 @@ class BootScene extends Phaser.Scene {
     makeBolt(this, 'bolt');
     makeFlash(this, 'flash');
     makeRocket(this, 'rocket');
+    // boss projectile orb — white core, tinted per boss at spawn
+    makeCircle(this, 'bossShot', 0xffffff, 13);
     this.scene.start('title');
   }
 }
@@ -488,6 +495,12 @@ class GameScene extends Phaser.Scene {
       shield: false,
       gunAmmo: 0,
       rocketAmmo: 0,
+      // boss fight state: bossMode freezes the ride, bossIndex counts
+      // defeated bosses (0-based slot = BOSSES[bossIndex] is next up)
+      boss: null,
+      bossMode: false,
+      bossIndex: 0,
+      victory: false,
     };
     this.paused = false;
     this.dustTimer = 0;
@@ -547,6 +560,13 @@ class GameScene extends Phaser.Scene {
       emitting: false,
     }).setDepth(13);
 
+    // boss fight: boss sprite + its projectile lanes live in persistent
+    // groups so the overlaps can be registered once, up front
+    this.bossGroup = this.physics.add.group();
+    this.bossShots = this.physics.add.group();
+    this.physics.add.overlap(this.bullets, this.bossGroup, (b, bs) => this.onBulletBoss(b, bs));
+    this.physics.add.overlap(p, this.bossShots, (pl, s) => this.onBossShot(s));
+
     this.roundFlash(1);
   }
 
@@ -589,6 +609,39 @@ class GameScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: '64px', color: '#ffd23f',
       stroke: '#000', strokeThickness: 10, fontStyle: 'italic', padding: 30,
     }).setOrigin(0.5).setDepth(80).setVisible(false);
+
+    // boss health bar + name — top center, shown only during a boss fight
+    this.bossName = this.add.text(W / 2, 12, '', {
+      fontFamily: FONT, fontSize: '22px', color: '#ff5533',
+      stroke: '#000', strokeThickness: 5,
+    }).setOrigin(0.5, 0).setDepth(50).setVisible(false);
+    this.bossBar = this.add.graphics().setDepth(50).setVisible(false);
+  }
+
+  drawBossBar() {
+    const b = this.state.boss;
+    if (!b || !b.active) {
+      this.bossBar.setVisible(false);
+      this.bossName.setVisible(false);
+      return;
+    }
+    this.bossBar.setVisible(true);
+    this.bossName.setVisible(true);
+    this.bossName.setText(b.cfg.name);
+    const x = this.W / 2 - 190, y = 44, w = 380, h = 14;
+    const g = this.bossBar;
+    g.clear();
+    g.fillStyle(0x120a20, 0.85);
+    g.fillRoundedRect(x - 4, y - 4, w + 8, h + 8, 7);
+    g.fillStyle(0x4a0f0f, 1);
+    g.fillRoundedRect(x, y, w, h, 4);
+    const frac = Math.max(0, b.hp / b.maxHp);
+    if (frac > 0) {
+      g.fillStyle(0xff3322, 1);
+      g.fillRoundedRect(x, y, Math.max(8, w * frac), h, 4);
+    }
+    g.lineStyle(2, 0xffd23f, 0.9);
+    g.strokeRoundedRect(x - 4, y - 4, w + 8, h + 8, 7);
   }
 
   updateHUD() {
@@ -599,10 +652,17 @@ class GameScene extends Phaser.Scene {
     if (this.state.magnetT > 0) parts.push(`MAGNET ${Math.ceil(this.state.magnetT)}s`);
     if (this.state.slowT > 0) parts.push(`SLOW ${Math.ceil(this.state.slowT)}s`);
     if (this.state.x2T > 0) parts.push(`x2 ${Math.ceil(this.state.x2T)}s`);
-    if (this.state.gunAmmo > 0) parts.push(`GUN ${this.state.gunAmmo}`);
-    if (this.state.rocketAmmo > 0) parts.push(`ROCKET ${this.state.rocketAmmo}`);
+    if (this.state.bossMode) {
+      parts.push('AMMO ∞'); // boss fight: the blaster never runs dry
+    } else {
+      if (this.state.gunAmmo > 0) parts.push(`GUN ${this.state.gunAmmo}`);
+      if (this.state.rocketAmmo > 0) parts.push(`ROCKET ${this.state.rocketAmmo}`);
+    }
     this.hudStatus.setText(parts.join('  ·  '));
-    this.fireBtn.setVisible((this.state.gunAmmo > 0 || this.state.rocketAmmo > 0) && !this.state.dead);
+    this.fireBtn.setVisible(
+      (this.state.bossMode || this.state.gunAmmo > 0 || this.state.rocketAmmo > 0) &&
+      !this.state.dead);
+    this.drawBossBar();
   }
 
   /* ---------- input ---------- */
@@ -807,9 +867,14 @@ class GameScene extends Phaser.Scene {
   tryFire() {
     const st = this.state;
     if (st.dead || this.paused) return;
-    const rocket = st.rocketAmmo > 0;
+    // during a boss fight the blaster is infinite and always the gun —
+    // no ammo is consumed and the heavy-weapon slot is ignored
+    const bossFight = st.bossMode;
+    const rocket = !bossFight && st.rocketAmmo > 0;
     if (!rocket && st.gunAmmo <= 0) return;
-    if (rocket) st.rocketAmmo--; else st.gunAmmo--;
+    if (!bossFight) {
+      if (rocket) st.rocketAmmo--; else st.gunAmmo--;
+    }
     if (rocket) sfx.rocket(); else sfx.shoot();
     const p = this.player.sprite;
     // muzzle: just past the otter's chest, at weapon height
@@ -826,7 +891,7 @@ class GameScene extends Phaser.Scene {
     b.setDepth(9);
     this.cameras.main.shake(70, 0.004);
     this.updateHUD();
-    if ((rocket ? st.rocketAmmo : st.gunAmmo) === 0) {
+    if (!bossFight && (rocket ? st.rocketAmmo : st.gunAmmo) === 0) {
       this.player.retexture(); // weapon holstered — back to plain poses
       this.fireBtn.setVisible(false);
     }
@@ -854,6 +919,138 @@ class GameScene extends Phaser.Scene {
     }
   }
 
+  /* ---------- boss fights ---------- */
+
+  /** the ride halts: clear the arena, hand out the infinite blaster,
+   *  slide the boss in and announce it */
+  startBoss() {
+    const st = this.state;
+    const idx = st.bossIndex;          // 0-based slot into BOSSES
+    st.bossIndex++;
+    st.bossMode = true;
+
+    // sweep the boardwalk clean — nothing to dodge but the boss's fire
+    for (const grp of [this.world.obstacles, this.world.platforms, this.world.pickups, this.world.powerups]) {
+      for (const o of grp.getChildren().slice()) o.destroy();
+    }
+    // fresh spawn meters so the ride restarts cleanly after the fight
+    this.world.nextObstacleM = st.distance + 90;
+    this.world.nextFishM = st.distance + 160;
+    this.world.nextPowerM = st.distance + 260;
+    // no slow-mo lingering into the duel
+    st.slowT = 0; st.slowTarget = 1;
+
+    // the otter's reward: an infinite-ammo blaster (gunAmmo doubles as the
+    // pose anchor for applyTexture; the HUD shows ∞ and tryFire never spends it)
+    st.gunAmmo = 99;
+    st.rocketAmmo = 0;
+    this.player.retexture();
+
+    st.boss = new Boss(this, idx);
+    sfx.bossIntro();
+    sfx.bossVoice(BOSSES[idx].name);
+    this.cameras.main.shake(350, 0.01);
+
+    // SF3-style name banner while the boss slides in
+    const t = this.add.text(this.W / 2, this.H / 2 - 40, `${BOSSES[idx].name}!`, {
+      fontFamily: FONT, fontSize: '88px', color: '#ff5533',
+      stroke: '#000', strokeThickness: 12, fontStyle: 'italic', padding: 30,
+    }).setOrigin(0.5).setDepth(80).setAlpha(0).setScale(3);
+    this.tweens.add({ targets: t, alpha: 1, scale: 1, duration: 300, ease: 'Cubic.easeOut' });
+    this.time.delayedCall(1500, () => {
+      this.tweens.add({ targets: t, alpha: 0, duration: 250, onComplete: () => t.destroy() });
+    });
+    this.updateHUD();
+  }
+
+  onBulletBoss(b, bs) {
+    if (!b.active || !bs.active || !this.state.bossMode) return;
+    b.destroy();
+    this.sparkles.emitParticleAt(b.x, b.y, 6);
+    sfx.bossHit();
+    this.state.score += 25 * this.state.scoreMult;
+    if (this.state.boss.hit()) this.bossDefeated();
+  }
+
+  onBossShot(s) {
+    if (!s.active) return;
+    s.destroy();
+    this.sparkles.emitParticleAt(s.x, s.y, 8);
+    this.hurt(); // shield eats one projectile, otherwise the run ends
+  }
+
+  bossDefeated() {
+    const st = this.state;
+    if (st.dead) return;
+    const b = st.boss;
+    const bx = b.sprite.x, by = b.sprite.y;
+    st.boss = null;
+    st.bossMode = false;
+    st.gunAmmo = 0;
+    st.rocketAmmo = 0;
+    this.player.retexture();
+    for (const s of this.bossShots.getChildren().slice()) s.destroy();
+    this.explosion(bx, by, { big: true, hurts: false });
+    st.score += 1000 * (b.index + 1) * st.scoreMult;
+    this.tweens.killTweensOf(b.sprite); // may be mid-leap
+    b.sprite.destroy();
+    if (b.index >= BOSSES.length - 1) {
+      this.victorySequence();
+    } else {
+      this.toast('BOSS DOWN!');
+      sfx.bossDownVoice();
+    }
+    this.updateHUD();
+  }
+
+  /** final boss down: fireworks over the city + VICTORY! banner,
+   *  then the score screen (flagged so it celebrates instead of mourning) */
+  victorySequence() {
+    const st = this.state;
+    st.victory = true;
+    sfx.victoryVoice();
+
+    // clear any incoming fire, then strike the victory pose — board aloft —
+    // with one small celebratory hop
+    for (const s of this.bossShots.getChildren().slice()) s.destroy();
+    this.player.retexture();
+    this.player.sprite.setVelocityY(-280);
+
+    const fw = this.add.particles(0, 0, 'spark', {
+      speed: { min: 90, max: 330 },
+      lifespan: 1000,
+      scale: { start: 1.1, end: 0 },
+      alpha: { start: 1, end: 0.15 },
+      gravityY: 240,
+      tint: [0xffd23f, 0xff5533, 0x41d9ff, 0xc07bff, 0x7cfc9b, 0xffffff],
+      emitting: false,
+    }).setDepth(30);
+    // bursts across the sky above the skyline (band tops out ~210)
+    this.time.addEvent({
+      delay: 300, repeat: 13,
+      callback: () => {
+        fw.emitParticleAt(80 + Math.random() * (this.W - 160), 70 + Math.random() * 180, 26);
+        sfx.firework();
+      },
+    });
+
+    const v = this.add.text(this.W / 2, this.H / 2 - 60, 'VICTORY!', {
+      fontFamily: FONT, fontSize: '96px', color: '#ffd23f',
+      stroke: '#000', strokeThickness: 12, fontStyle: 'italic', padding: 30,
+    }).setOrigin(0.5).setDepth(80).setScale(2.6).setAlpha(0);
+    this.tweens.add({ targets: v, scale: 1, alpha: 1, duration: 450, ease: 'Back.easeOut' });
+
+    this.time.delayedCall(4200, () => {
+      this.scene.stop();
+      this.scene.start('score', {
+        score: Math.round(st.score),
+        distance: Math.round(st.distance),
+        round: st.round,
+        victory: true,
+      });
+    });
+  }
+
   /* ---------- death ---------- */
   die() {
     if (this.state.dead) return;
@@ -864,6 +1061,8 @@ class GameScene extends Phaser.Scene {
     for (const grp of [this.world.obstacles, this.world.platforms, this.world.pickups, this.world.powerups]) {
       for (const o of grp.getChildren()) o.setVelocityX(0);
     }
+    // a boss duel ended by a crash: clear incoming fire, boss freezes in place
+    for (const s of this.bossShots.getChildren().slice()) s.destroy();
     this.state.slowTarget = 0.25;
     sfx.crash();
     sfx.gameOverVoice();
@@ -900,7 +1099,10 @@ class GameScene extends Phaser.Scene {
 
     // slow-mo easing
     st.slowmo += (st.slowTarget - st.slowmo) * Math.min(1, dt * 5);
-    const eff = st.speed * st.slowmo;
+    // boss fights and the victory celebration freeze the ride: nothing
+    // scrolls, nothing scores, the otter skates in place
+    const frozen = st.bossMode || st.victory;
+    const eff = frozen ? 0 : st.speed * st.slowmo;
 
     // difficulty curve: faster with distance and rounds
     st.speed = Math.min(
@@ -914,11 +1116,19 @@ class GameScene extends Phaser.Scene {
     if (st.magnetT > 0) st.magnetT = Math.max(0, st.magnetT - dt);
     if (st.x2T > 0) { st.x2T = Math.max(0, st.x2T - dt); if (st.x2T === 0) st.scoreMult = 1; }
 
-    this.world.update(dt, eff, st.distance, st.round, st.dead);
+    if (!frozen) this.world.update(dt, eff, st.distance, st.round, st.dead);
 
     // bolts that fly past the screen expire
     for (const b of this.bullets.getChildren().slice()) {
       if (b.x > this.W + 60) b.destroy();
+    }
+
+    // boss fight: hover/attack cadence + projectiles sailing past expire
+    if (frozen) {
+      for (const s of this.bossShots.getChildren().slice()) {
+        if (s.x < -40) s.destroy();
+      }
+      if (st.boss && !st.dead && !st.victory) st.boss.update(dt);
     }
 
     if (!st.dead) {
@@ -953,10 +1163,18 @@ class GameScene extends Phaser.Scene {
       st.distance += eff * dt * WORLD.mPerPx;
       st.score += eff * dt * 0.012 * st.scoreMult * (1 + (st.round - 1) * 0.15);
 
+      // boss gate: every 10th round completed the ride halts for a duel.
+      // Checked BEFORE round progression so the SKATE! fanfare yields the
+      // boundary frame to the boss banner.
+      const bossGate = !st.bossMode && !st.victory &&
+        st.bossIndex < BOSSES.length &&
+        st.distance >= (st.bossIndex + 1) * 10 * WORLD.roundLenM;
+      if (bossGate) this.startBoss();
+
       // round progression
       while (st.distance >= st.round * WORLD.roundLenM) {
         st.round++;
-        this.roundFlash(st.round);
+        if (!bossGate) this.roundFlash(st.round);
       }
       this.updateHUD();
     }
@@ -1003,7 +1221,7 @@ class ScoreScene extends Phaser.Scene {
     g.fillRect(0, 0, W, H);
     this.add.tileSprite(W / 2, H - 90, W, 180, 'skyline').setDepth(1).setAlpha(0.5);
 
-    this.add.text(W / 2, 60, 'GAME OVER', {
+    this.add.text(W / 2, 60, this.result.victory ? 'VICTORY!' : 'GAME OVER', {
       fontFamily: FONT, fontSize: '80px', color: '#ffd23f',
       stroke: '#000', strokeThickness: 12, fontStyle: 'italic', padding: 30,
     }).setOrigin(0.5).setDepth(20);

@@ -64,7 +64,7 @@ const Sprites = (() => {
   }
 
   function drawOtterBase(ctx, o = {}) {
-    const arms = o.arms || 'trail';   // 'trail' | 'spread' | 'flail'
+    const arms = o.arms || 'trail';   // 'trail' | 'spread' | 'flail' | 'raise'
     const eyes = o.eyes || 'normal';  // 'normal' | 'x'
     const tuck = o.tuck || 0;         // 0..1 leg tuck
 
@@ -85,12 +85,13 @@ const Sprites = (() => {
     ctx.beginPath();
     if (arms === 'spread') { ctx.moveTo(268, 330); ctx.quadraticCurveTo(190, 280, 138, 236); }
     else if (arms === 'flail') { ctx.moveTo(268, 330); ctx.quadraticCurveTo(200, 250, 170, 180); }
+    else if (arms === 'raise') { ctx.moveTo(268, 330); ctx.quadraticCurveTo(212, 206, 196, 88); }
     else { ctx.moveTo(262, 336); ctx.quadraticCurveTo(196, 322, 152, 292); }
     ctx.lineWidth = 34; ctx.strokeStyle = FUR_B; ctx.lineCap = 'round'; ctx.stroke();
     ctx.lineWidth = 40; ctx.strokeStyle = INK; ctx.globalAlpha = 0.0; ctx.stroke(); ctx.globalAlpha = 1;
     // back glove
-    const bgx = arms === 'spread' ? 138 : arms === 'flail' ? 170 : 152;
-    const bgy = arms === 'spread' ? 236 : arms === 'flail' ? 180 : 292;
+    const bgx = arms === 'spread' ? 138 : arms === 'flail' ? 170 : arms === 'raise' ? 196 : 152;
+    const bgy = arms === 'spread' ? 236 : arms === 'flail' ? 180 : arms === 'raise' ? 88 : 292;
     ctx.beginPath(); ctx.arc(bgx, bgy, 21, 0, Math.PI * 2);
     ctx.fillStyle = '#3c2a1a'; ctx.fill(); ink(ctx, 5);
 
@@ -205,10 +206,11 @@ const Sprites = (() => {
     ctx.beginPath();
     if (arms === 'spread') { ctx.moveTo(336, 330); ctx.quadraticCurveTo(420, 300, 478, 268); }
     else if (arms === 'flail') { ctx.moveTo(336, 330); ctx.quadraticCurveTo(400, 250, 430, 190); }
+    else if (arms === 'raise') { ctx.moveTo(336, 330); ctx.quadraticCurveTo(452, 206, 452, 88); }
     else { ctx.moveTo(336, 344); ctx.quadraticCurveTo(404, 366, 448, 392); }
     ctx.lineWidth = 34; ctx.strokeStyle = FUR_T; ctx.stroke();
-    const fgx = arms === 'spread' ? 478 : arms === 'flail' ? 430 : 448;
-    const fgy = arms === 'spread' ? 268 : arms === 'flail' ? 190 : 392;
+    const fgx = arms === 'spread' ? 478 : arms === 'flail' ? 430 : arms === 'raise' ? 452 : 448;
+    const fgy = arms === 'spread' ? 268 : arms === 'flail' ? 190 : arms === 'raise' ? 88 : 392;
     ctx.beginPath(); ctx.arc(fgx, fgy, 21, 0, Math.PI * 2);
     ctx.fillStyle = '#3c2a1a'; ctx.fill(); ink(ctx, 5);
 
@@ -265,6 +267,13 @@ const Sprites = (() => {
       ctx.translate(430, 120); ctx.rotate(0.9); ctx.translate(-290, -470); ctx.scale(0.8, 0.8);
       drawBoard(ctx);
       ctx.restore();
+    } else if (pose === 'victory') {
+      // standing tall, board hoisted overhead (drawn first: hands grip it on top)
+      ctx.save();
+      ctx.translate(0, -380);
+      drawBoard(ctx);
+      ctx.restore();
+      drawOtterBase(ctx, { arms: 'raise' });
     }
     return c;
   }
@@ -680,6 +689,267 @@ const Sprites = (() => {
     return c;
   }
 
+  /* ---------------- BOSSES (fallback art, strict side view, facing left) ---------------- */
+
+  function drawBossEagle() {
+    const [c, ctx] = canvas(340, 260);
+    glow(ctx, 'rgba(255,210,63,0.25)');
+    // far wing (behind body)
+    ctx.beginPath();
+    ctx.moveTo(190, 120); ctx.quadraticCurveTo(250, 30, 330, 46);
+    ctx.quadraticCurveTo(280, 70, 262, 96); ctx.quadraticCurveTo(230, 130, 196, 142);
+    ctx.closePath();
+    ctx.fillStyle = '#4e3016'; ctx.fill(); ink(ctx, 6);
+    // body
+    ctx.beginPath(); ctx.ellipse(170, 150, 78, 48, -0.15, 0, Math.PI * 2);
+    ctx.fillStyle = vGrad(ctx, 0, 100, 200, [[0, '#7a4a24'], [1, '#4e3016']]);
+    ctx.fill(); ink(ctx, 7);
+    // near wing (spread up-left)
+    ctx.beginPath();
+    ctx.moveTo(180, 130); ctx.quadraticCurveTo(140, 40, 40, 24);
+    ctx.quadraticCurveTo(96, 66, 118, 92); ctx.quadraticCurveTo(150, 128, 178, 146);
+    ctx.closePath();
+    ctx.fillStyle = vGrad(ctx, 0, 24, 146, [[0, '#8a5528'], [1, '#5d3a1a']]);
+    ctx.fill(); ink(ctx, 7);
+    // feather lines on the near wing
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(32,16,10,0.55)';
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(170 - i * 6, 132 + i * 4);
+      ctx.quadraticCurveTo(120 - i * 12, 80 - i * 8, 60 - i * 6, 34 + i * 4);
+      ctx.stroke();
+    }
+    // white head
+    ctx.beginPath(); ctx.ellipse(96, 118, 40, 32, 0.1, 0, Math.PI * 2);
+    ctx.fillStyle = vGrad(ctx, 0, 86, 150, [[0, '#f4f0e6'], [1, '#cfc8b8']]);
+    ctx.fill(); ink(ctx, 6);
+    // hooked beak, open
+    ctx.beginPath();
+    ctx.moveTo(62, 112); ctx.quadraticCurveTo(30, 112, 26, 128);
+    ctx.quadraticCurveTo(44, 126, 58, 124); ctx.closePath();
+    ctx.fillStyle = '#f0b028'; ctx.fill(); ink(ctx, 5);
+    ctx.beginPath();
+    ctx.moveTo(60, 126); ctx.quadraticCurveTo(40, 138, 34, 148);
+    ctx.quadraticCurveTo(52, 142, 64, 134); ctx.closePath();
+    ctx.fillStyle = '#d89a1e'; ctx.fill(); ink(ctx, 4);
+    // eye + brow
+    ctx.beginPath(); ctx.arc(88, 108, 8, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffd23f'; ctx.fill(); ink(ctx, 3);
+    ctx.beginPath(); ctx.arc(86, 108, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#1c1208'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(70, 98); ctx.lineTo(104, 100);
+    ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+    // tail feathers
+    ctx.beginPath();
+    ctx.moveTo(238, 158); ctx.lineTo(316, 176); ctx.lineTo(310, 200);
+    ctx.quadraticCurveTo(268, 196, 240, 180); ctx.closePath();
+    ctx.fillStyle = '#e8e2d4'; ctx.fill(); ink(ctx, 5);
+    // talons reaching left
+    ctx.lineWidth = 9; ctx.strokeStyle = '#f0b028'; ctx.lineCap = 'round';
+    for (const [tx, ty] of [[110, 196], [134, 204]]) {
+      ctx.beginPath(); ctx.moveTo(tx + 22, ty - 18); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.lineWidth = 5;
+      for (const a of [-0.5, 0.1, 0.7]) {
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.quadraticCurveTo(tx - 12, ty + 4 + a * 8, tx - 18, ty + 14 + a * 10);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 9;
+    }
+    return c;
+  }
+
+  function drawBossShark() {
+    const [c, ctx] = canvas(360, 220);
+    glow(ctx, 'rgba(65,217,255,0.22)');
+    // tail (right)
+    ctx.beginPath();
+    ctx.moveTo(300, 110); ctx.quadraticCurveTo(340, 60, 352, 34);
+    ctx.quadraticCurveTo(330, 96, 336, 112);
+    ctx.quadraticCurveTo(330, 140, 348, 186);
+    ctx.quadraticCurveTo(326, 160, 298, 128); ctx.closePath();
+    ctx.fillStyle = '#5d7488'; ctx.fill(); ink(ctx, 6);
+    // body
+    ctx.beginPath();
+    ctx.moveTo(20, 118);
+    ctx.quadraticCurveTo(60, 52, 170, 62);
+    ctx.quadraticCurveTo(280, 72, 306, 112);
+    ctx.quadraticCurveTo(270, 158, 160, 162);
+    ctx.quadraticCurveTo(60, 160, 20, 118);
+    ctx.closePath();
+    ctx.fillStyle = vGrad(ctx, 0, 60, 162, [[0, '#6d8498'], [0.62, '#8ba0b2'], [0.75, '#e9eef2'], [1, '#f4f6f7']]);
+    ctx.fill(); ink(ctx, 7);
+    // dorsal fin
+    ctx.beginPath();
+    ctx.moveTo(170, 64); ctx.quadraticCurveTo(196, 12, 232, 58);
+    ctx.closePath();
+    ctx.fillStyle = '#5d7488'; ctx.fill(); ink(ctx, 6);
+    // pectoral fin
+    ctx.beginPath();
+    ctx.moveTo(150, 150); ctx.quadraticCurveTo(140, 196, 112, 206);
+    ctx.quadraticCurveTo(150, 186, 172, 156); ctx.closePath();
+    ctx.fillStyle = '#5d7488'; ctx.fill(); ink(ctx, 5);
+    // open jaw: lower lobe + teeth
+    ctx.beginPath();
+    ctx.moveTo(24, 122); ctx.quadraticCurveTo(60, 160, 118, 158);
+    ctx.quadraticCurveTo(80, 140, 60, 128); ctx.closePath();
+    ctx.fillStyle = '#7c1f24'; ctx.fill(); ink(ctx, 5);
+    ctx.fillStyle = '#f4f2ea';
+    for (let i = 0; i < 6; i++) {
+      const tx = 34 + i * 15;
+      ctx.beginPath();
+      ctx.moveTo(tx, 118); ctx.lineTo(tx + 7, 132); ctx.lineTo(tx + 14, 118);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(tx + 4, 150); ctx.lineTo(tx + 10, 138); ctx.lineTo(tx + 16, 150);
+      ctx.closePath(); ctx.fill();
+    }
+    // eye + gills
+    ctx.beginPath(); ctx.arc(84, 92, 8, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffd23f'; ctx.fill(); ink(ctx, 3);
+    ctx.beginPath(); ctx.arc(82, 92, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#141a20'; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(50,64,78,0.7)';
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath(); ctx.arc(128 + i * 14, 112, 20, -1.15, 1.15); ctx.stroke();
+    }
+    return c;
+  }
+
+  function drawBossWolf() {
+    const [c, ctx] = canvas(360, 240);
+    glow(ctx, 'rgba(192,123,255,0.2)');
+    // tail (right, bushy, trailing)
+    ctx.beginPath();
+    ctx.moveTo(282, 118); ctx.quadraticCurveTo(340, 96, 352, 132);
+    ctx.quadraticCurveTo(356, 168, 306, 162);
+    ctx.quadraticCurveTo(288, 150, 280, 138); ctx.closePath();
+    ctx.fillStyle = vGrad(ctx, 0, 96, 168, [[0, '#8d93a0'], [1, '#565c68']]);
+    ctx.fill(); ink(ctx, 6);
+    // body (lunging low)
+    ctx.beginPath();
+    ctx.moveTo(60, 130);
+    ctx.quadraticCurveTo(120, 74, 210, 86);
+    ctx.quadraticCurveTo(290, 96, 300, 132);
+    ctx.quadraticCurveTo(280, 168, 190, 170);
+    ctx.quadraticCurveTo(100, 168, 60, 130);
+    ctx.closePath();
+    ctx.fillStyle = vGrad(ctx, 0, 74, 170, [[0, '#7d8390'], [0.55, '#9aa0ac'], [1, '#5b616d']]);
+    ctx.fill(); ink(ctx, 7);
+    // darker saddle
+    ctx.beginPath();
+    ctx.moveTo(120, 92); ctx.quadraticCurveTo(200, 78, 270, 104);
+    ctx.quadraticCurveTo(200, 96, 130, 104); ctx.closePath();
+    ctx.fillStyle = 'rgba(40,44,52,0.55)'; ctx.fill();
+    // hind leg (tucked)
+    ctx.beginPath();
+    ctx.moveTo(268, 140); ctx.quadraticCurveTo(300, 170, 288, 206);
+    ctx.quadraticCurveTo(268, 214, 258, 200); ctx.quadraticCurveTo(262, 170, 250, 152);
+    ctx.closePath();
+    ctx.fillStyle = '#6a707c'; ctx.fill(); ink(ctx, 6);
+    // front leg (reaching left)
+    ctx.beginPath();
+    ctx.moveTo(110, 140); ctx.quadraticCurveTo(84, 176, 62, 206);
+    ctx.lineTo(84, 214); ctx.quadraticCurveTo(108, 184, 128, 156);
+    ctx.closePath();
+    ctx.fillStyle = '#6a707c'; ctx.fill(); ink(ctx, 6);
+    // head
+    ctx.beginPath(); ctx.ellipse(84, 108, 44, 34, 0.12, 0, Math.PI * 2);
+    ctx.fillStyle = vGrad(ctx, 0, 74, 142, [[0, '#9aa0ac'], [1, '#666c78']]);
+    ctx.fill(); ink(ctx, 6);
+    // ears
+    for (const [ex, flip] of [[64, 1], [96, 1]]) {
+      ctx.beginPath();
+      ctx.moveTo(ex, 82); ctx.lineTo(ex - 10 * flip, 52); ctx.lineTo(ex + 16 * flip, 68);
+      ctx.closePath();
+      ctx.fillStyle = '#565c68'; ctx.fill(); ink(ctx, 5);
+    }
+    // snout + open jaw
+    ctx.beginPath();
+    ctx.moveTo(52, 104); ctx.quadraticCurveTo(18, 106, 14, 118);
+    ctx.quadraticCurveTo(34, 122, 52, 120); ctx.closePath();
+    ctx.fillStyle = '#7d8390'; ctx.fill(); ink(ctx, 5);
+    ctx.beginPath();
+    ctx.moveTo(50, 122); ctx.quadraticCurveTo(28, 136, 22, 146);
+    ctx.quadraticCurveTo(44, 140, 58, 130); ctx.closePath();
+    ctx.fillStyle = '#6d3038'; ctx.fill(); ink(ctx, 4);
+    ctx.fillStyle = '#f4f2ea';
+    for (let i = 0; i < 4; i++) {
+      const tx = 24 + i * 9;
+      ctx.beginPath();
+      ctx.moveTo(tx, 120); ctx.lineTo(tx + 4, 130); ctx.lineTo(tx + 8, 120);
+      ctx.closePath(); ctx.fill();
+    }
+    // eye + brow
+    ctx.beginPath(); ctx.arc(74, 98, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffb028'; ctx.fill(); ink(ctx, 3);
+    ctx.beginPath(); ctx.arc(72, 98, 3, 0, Math.PI * 2);
+    ctx.fillStyle = '#1c1208'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(58, 88); ctx.lineTo(88, 92);
+    ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+    return c;
+  }
+
+  function drawBossOrca() {
+    const [c, ctx] = canvas(360, 220);
+    glow(ctx, 'rgba(111,140,255,0.22)');
+    // tail (right)
+    ctx.beginPath();
+    ctx.moveTo(298, 108); ctx.quadraticCurveTo(338, 62, 350, 38);
+    ctx.quadraticCurveTo(330, 96, 334, 112);
+    ctx.quadraticCurveTo(330, 138, 346, 182);
+    ctx.quadraticCurveTo(324, 158, 296, 126); ctx.closePath();
+    ctx.fillStyle = '#14181f'; ctx.fill(); ink(ctx, 6);
+    // body
+    ctx.beginPath();
+    ctx.moveTo(22, 112);
+    ctx.quadraticCurveTo(70, 48, 180, 58);
+    ctx.quadraticCurveTo(286, 68, 304, 110);
+    ctx.quadraticCurveTo(268, 156, 160, 160);
+    ctx.quadraticCurveTo(64, 158, 22, 112);
+    ctx.closePath();
+    ctx.fillStyle = vGrad(ctx, 0, 50, 160, [[0, '#232a36'], [0.7, '#12161d'], [1, '#0b0e13']]);
+    ctx.fill(); ink(ctx, 7);
+    // white belly patch
+    ctx.beginPath();
+    ctx.moveTo(40, 132); ctx.quadraticCurveTo(120, 162, 210, 150);
+    ctx.quadraticCurveTo(140, 158, 60, 144); ctx.closePath();
+    ctx.fillStyle = '#eef1f4'; ctx.fill();
+    // dorsal fin
+    ctx.beginPath();
+    ctx.moveTo(168, 60); ctx.quadraticCurveTo(188, 4, 226, 54);
+    ctx.closePath();
+    ctx.fillStyle = '#14181f'; ctx.fill(); ink(ctx, 6);
+    // pectoral fin
+    ctx.beginPath();
+    ctx.moveTo(150, 146); ctx.quadraticCurveTo(142, 192, 112, 204);
+    ctx.quadraticCurveTo(152, 184, 174, 152); ctx.closePath();
+    ctx.fillStyle = '#14181f'; ctx.fill(); ink(ctx, 5);
+    // white eye patch
+    ctx.beginPath(); ctx.ellipse(72, 88, 16, 10, -0.25, 0, Math.PI * 2);
+    ctx.fillStyle = '#f2f4f6'; ctx.fill(); ink(ctx, 4);
+    ctx.beginPath(); ctx.arc(70, 88, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#0b0e13'; ctx.fill();
+    // mouth line + teeth
+    ctx.beginPath();
+    ctx.moveTo(24, 116); ctx.quadraticCurveTo(56, 132, 96, 134);
+    ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = '#f4f2ea';
+    for (let i = 0; i < 5; i++) {
+      const tx = 30 + i * 13;
+      ctx.beginPath();
+      ctx.moveTo(tx, 120); ctx.lineTo(tx + 5, 130); ctx.lineTo(tx + 10, 121);
+      ctx.closePath(); ctx.fill();
+    }
+    // saddle patch (grey, behind dorsal)
+    ctx.beginPath();
+    ctx.moveTo(238, 74); ctx.quadraticCurveTo(268, 84, 282, 102);
+    ctx.quadraticCurveTo(258, 96, 236, 88); ctx.closePath();
+    ctx.fillStyle = 'rgba(160,170,182,0.7)'; ctx.fill();
+    return c;
+  }
+
   /* ---------------- BACKDROPS ---------------- */
 
   function drawSkyline() {
@@ -840,6 +1110,7 @@ const Sprites = (() => {
     otterJump: () => otterCanvas('jump'),
     otterDuck: () => otterCanvas('duck'),
     otterHit: () => otterCanvas('hit'),
+    otterVictory: () => otterCanvas('victory'),
     // fallbacks: plain poses (the weapons themselves only exist in the AI art)
     otterGunRide: () => otterCanvas('ride'),
     otterGunJump: () => otterCanvas('jump'),
@@ -860,6 +1131,10 @@ const Sprites = (() => {
     puGun: drawGunPU,
     puRocket: drawGunPU,
     fish: drawFish,
+    bossEagle: drawBossEagle,
+    bossShark: drawBossShark,
+    bossWolf: drawBossWolf,
+    bossOrca: drawBossOrca,
     skyline: drawSkyline,
     trees: drawTrees,
     ground: drawGround,

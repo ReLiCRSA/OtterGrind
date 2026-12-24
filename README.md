@@ -45,6 +45,15 @@ npm start
 - **Blast danger:** barrel blasts and rocket blasts **hurt the otter if he's
   too close** (shield absorbs one) — blast from range or jump clear. Light
   crate blasts are safe at any distance.
+- **Boss fights (every 10th round):** the skating **stops**, the arena clears
+  and a boss slides in on the right — **EAGLE** (round 10), **SHARK** (20),
+  **WOLF** (30), then the final **ORCA** (40). The otter gets an
+  **infinite-ammo blaster**; dodge the boss's projectiles by lane —
+  **high** shots catch you mid-air (stay down), **medium** shots must be
+  ducked under, **low** shots must be jumped — while shooting the boss down
+  (health bar up top, +25 per hit, big bonus on the kill). Beat the ORCA at
+  round 40 and the city erupts in **fireworks** with a **VICTORY!** banner
+  before the score screen.
 - **Scoring:** distance × round bonus + fish pickups.
 - On crash: slow-mo tumble, synthesized crash SFX, spoken **"GAME OVER"**, then
   3-letter initials entry into the global top-3 board. Your initials are
@@ -74,10 +83,12 @@ game will prefer them over the procedural drawings (green-screen backgrounds
 otter-ride  otter-jump  otter-duck  otter-hit
 otter-gun-ride  otter-gun-jump  otter-gun-duck        (blaster poses, round 2+ pickup)
 otter-rocket-ride  otter-rocket-jump  otter-rocket-duck  (rocket poses, round 3+ pickup)
+otter-victory                                                   (board-aloft victory pose, after the final boss)
 obstacle-crate  obstacle-barrel  obstacle-branch  obstacle-barricade
 platform-log  platform-dock
 powerup-shield  powerup-magnet  powerup-clock  powerup-x2  powerup-gun  powerup-rocket
 pickup-fish  bg-skyline  bg-trees  ground  title-art
+boss-eagle  boss-shark  boss-wolf  boss-orca                   (round 10/20/30/40 bosses)
 ```
 
 ## Deploy publicly
@@ -115,6 +126,7 @@ public/
   js/sprites.js      procedural sprite engine (fallback art)
   js/otter.js        player physics: jump/duck/coyote/buffer
   js/world.js        obstacle/platform/power-up spawner + round tiers
+  js/boss.js         boss roster, slide-in, three-lane projectile patterns
   js/scenes.js       Boot / Title / Game / Score scenes + config
   assets/sprites/    optional AI-generated PNGs (auto-detected)
 ```
