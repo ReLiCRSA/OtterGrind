@@ -391,7 +391,7 @@ class TitleScene extends Phaser.Scene {
         fontFamily: FONT, fontSize: '17px', color: '#e8e2f4',
         stroke: '#000', strokeThickness: 4,
       }).setOrigin(0.5).setDepth(20);
-      this.add.text(W / 2, 487, 'TAP FIRE — SHOOT  ·  TAP THE ARROWS TO PICK INITIALS', {
+      this.add.text(W / 2, 487, 'TAP FIRE (BOTTOM-LEFT) — SHOOT  ·  TAP THE ARROWS TO PICK INITIALS', {
         fontFamily: FONT, fontSize: '17px', color: '#e8e2f4',
         stroke: '#000', strokeThickness: 4,
       }).setOrigin(0.5).setDepth(20);
@@ -567,12 +567,14 @@ class GameScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: '20px', color: '#9fe8ff',
       stroke: '#000', strokeThickness: 4,
     }).setOrigin(1, 0).setDepth(50);
-    this.add.text(16, H - 12, '↑/SPACE JUMP   ↓ DUCK   F FIRE   P PAUSE   M MUTE', {
+    this.add.text(W - 16, H - 12, '↑/SPACE JUMP   ↓ DUCK   F FIRE   P PAUSE   M MUTE', {
       fontFamily: FONT, fontSize: '15px', color: '#ffffff',
-    }).setOrigin(0, 1).setDepth(50).setAlpha(0.6);
+    }).setOrigin(1, 1).setDepth(50).setAlpha(0.6);
     this.shieldGlow = this.add.graphics().setDepth(9);
-    // touch FIRE button — bottom-right, only shown while the blaster is loaded
-    this.fireBtn = this.add.container(W - 76, H - 76).setDepth(60).setVisible(false);
+    // touch FIRE button — bottom-left: the right thumb owns the duck-hold
+    // zone, so the button lives under the left thumb. Only shown while a
+    // weapon is loaded. (Keyboard hint moved bottom-right to make room.)
+    this.fireBtn = this.add.container(76, H - 76).setDepth(60).setVisible(false);
     const fbBg = this.add.circle(0, 0, 46, 0x120a20, 0.78).setStrokeStyle(3, 0xff5533, 0.9);
     const fbLbl = this.add.text(0, 2, 'FIRE', {
       fontFamily: FONT, fontSize: '20px', color: '#ff8866',
