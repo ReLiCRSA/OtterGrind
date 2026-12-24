@@ -488,13 +488,16 @@ class GameScene extends Phaser.Scene {
     // particles
     this.dust = this.add.particles(0, 0, 'dust', {
       speed: { min: 40, max: 150 },
-      angle: { min: 200, max: 340 },
+      // spray back-and-up: the board drags its dust behind it as it rolls
+      angle: { min: 175, max: 275 },
       lifespan: 420,
       scale: { start: 0.9, end: 0 },
       alpha: { start: 0.7, end: 0 },
       gravityY: 400,
       emitting: false,
-    }).setDepth(9);
+      // above the otter (depth 10) so the trail stays visible while ducked —
+      // the low, wide duck sprite would otherwise cover it completely
+    }).setDepth(11);
     this.sparkles = this.add.particles(0, 0, 'spark', {
       speed: { min: 120, max: 280 },
       lifespan: 350,
@@ -906,10 +909,12 @@ class GameScene extends Phaser.Scene {
       p.setVelocityX(0);
       if (Math.abs(p.x - PLAYER.x) > 2) p.x += (PLAYER.x - p.x) * Math.min(1, dt * 12);
 
-      // rolling dust while skating
+      // rolling dust while skating — kicked up behind the rear wheel, in
+      // both the ride and the duck pose (the old code only emitted in
+      // 'run', so the trail vanished the moment you ducked)
       this.dustTimer -= dt;
-      if (this.player.grounded() && this.player.state === 'run' && this.dustTimer <= 0) {
-        this.dustBurst(p.x - 24, p.y, 2);
+      if (this.player.grounded() && (this.player.state === 'run' || this.player.state === 'duck') && this.dustTimer <= 0) {
+        this.dustBurst(p.x - p.displayWidth * 0.42, p.y, 2);
         this.dustTimer = 0.16;
       }
 
